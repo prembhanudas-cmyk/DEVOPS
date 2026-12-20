@@ -1,0 +1,160 @@
+4)Integrate Git and Docker for Source-Cpntrolled Application 
+Project Structure
+program-4/
+│
+├── Dockerfile
+├── index.js
+├── package.json
+└── package-lock.json
+
+Step 1: Create Project Folder
+Open the GitHub Codespaces terminal and execute:
+mkdir program-4
+cd program-4
+
+
+Step 2: Create package.json
+Execute:
+npm init -y
+
+
+This command creates a package.json file containing the project details and dependencies.
+Step 3: Create index.js
+Create the file:
+nano index.js
+
+
+Enter the following code:
+const express = require("express");
+
+const app = express();
+
+const PORT = 3000;
+
+app.get("/", (req, res) => {
+    res.send("Hello from Git + Docker Integration!");
+});
+
+app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+});
+
+
+Save the file.
+Step 4: Install the Dependency
+Execute:
+npm install express
+
+
+This command installs the Express.js framework required to run the Node.js application.
+Step 5: Create Dockerfile
+Create a file named Dockerfile:
+nano Dockerfile
+
+
+Enter the following code:
+FROM node:18 AS build
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm install
+
+COPY . .
+
+FROM node:18-alpine
+
+WORKDIR /app
+
+COPY --from=build /app /app
+
+EXPOSE 3000
+
+CMD ["node", "index.js"]
+
+
+Save the file.
+Step 6: Create a New Repository on GitHub
+1. Open https://github.com
+2. Login to your GitHub account.
+3. Click on the + icon.
+4. Select New Repository.
+5. Enter a repository name, for example, program-4.
+6. Click Create Repository.
+Step 7: Generate Personal Access Token (PAT)
+1. Open your GitHub profile.
+2. Go to Settings.
+3. Select Developer Settings.
+4. Select Personal Access Tokens.
+5. Select Tokens (classic).
+6. Click Generate New Token.
+7. Select Generate New Token (classic).
+8. Give the token a name and select the required repo permission.
+9. Generate and copy the token.
+Note: Keep the token safe. Do not share it publicly or upload it to GitHub.
+Step 8: Initialize Git Repository Locally
+Execute the following commands:
+git init
+
+git add .
+
+git commit -m "Initial commit"
+
+git branch -M main
+
+
+These commands initialize Git, add project files, create the first commit and set the branch name to main.
+Step 9: Link to Remote Repository
+Execute:
+git remote add origin https://github.com/<username>/<repo>.git
+
+
+Replace username with your GitHub username and repo with your repository name.
+Step 10: Push Code to GitHub
+Execute:
+git push -u origin main
+
+
+If GitHub asks for authentication, enter your GitHub username and use your Personal Access Token as the password.
+
+Your project files will now be uploaded to your GitHub repository.
+Step 11: Build Docker Image
+Execute:
+docker build -t program-4 .
+
+
+This command builds a Docker image using the Dockerfile.
+
+Check the created image:
+docker images
+
+
+Step 12: Run Docker Container
+Execute:
+docker run -p 3000:3000 program-4
+
+
+This command runs the Node.js application inside a Docker container.
+Step 13: Test the Application
+Open the PORTS tab in GitHub Codespaces.
+
+Check port 3000 and open its forwarded URL in the browser.
+
+Expected Output:
+Hello from Git + Docker Integration!
+
+
+Step 14: Stop and Remove Docker Container
+Stop the running container by pressing Ctrl + C.
+
+List all containers:
+docker ps -a
+
+
+Remove the container:
+docker rm <container-id>
+
+
+Remove the Docker image:
+docker rmi program-4
