@@ -1,1 +1,181 @@
+PROGRAM 8 – Create Kubernetes Pods Using YAML Descriptors
 
+Project structure
+p08/
+├── server.js
+├── nodejs-configmap.yaml
+└── nodejs-pod.yaml
+
+Step 1: Create project directory
+mkdir -p ~/p08
+cd ~/p08
+
+
+Step 2: Start Minikube
+minikube start --driver=docker
+
+
+Check status:
+minikube status
+
+
+Step 3: Create Node.js application
+Create the file:
+nano server.js
+
+
+Paste:
+
+const http = require("http");
+const port = 3000;
+
+const server = http.createServer((req, res) => {
+    res.end("Hello from Node.js running inside Kubernetes!");
+});
+
+server.listen(port, "0.0.0.0", () => {
+    console.log(`Server running at port ${port}`);
+});
+
+
+
+Save using Ctrl + O, Enter, Ctrl + X.
+Step 4: Create ConfigMap YAML file
+nano nodejs-configmap.yaml
+
+
+Paste:
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nodejs-app-config
+data:
+  server.js: |
+    const http = require("http");
+    const port = 3000;
+
+    const server = http.createServer((req, res) => {
+      res.end("Hello from Node.js running inside Kubernetes!");
+    });
+
+    server.listen(port, "0.0.0.0", () => {
+      console.log(`Server running at port ${port}`);
+    });
+
+
+
+Save the file.
+
+ConfigMap stores the Node.js application code as configuration data.
+Step 5: Create Pod YAML file
+nano nodejs-pod.yaml
+
+
+Paste:
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nodejs-pod
+  labels:
+    app: nodejs
+spec:
+  containers:
+    - name: nodejs
+      image: node:18-alpine
+      command: ["node", "/usr/src/app/server.js"]
+      ports:
+        - containerPort: 3000
+      volumeMounts:
+        - name: app-code
+          mountPath: /usr/src/app
+  volumes:
+    - name: app-code
+      configMap:
+        name: nodejs-app-config
+
+
+
+Save the file.
+
+The Pod runs a Node.js container and mounts the ConfigMap as a file.
+Step 6: Apply the YAML files
+First apply ConfigMap:
+kubectl apply -f nodejs-configmap.yaml
+
+
+Expected:
+configmap/nodejs-app-config created
+
+
+Then apply Pod:
+kubectl apply -f nodejs-pod.yaml
+
+
+Expected:
+pod/nodejs-pod created
+
+
+Step 7: Check Pod status
+kubectl get pods
+
+
+Expected:
+NAME         READY   STATUS    RESTARTS
+nodejs-pod   1/1     Running   0
+
+
+Wait until the status becomes Running.
+
+If the Pod is not starting:
+kubectl describe pod nodejs-pod
+
+
+Check logs:
+kubectl logs nodejs-pod
+
+
+Step 8: Access the Node.js application
+Run:
+kubectl port-forward pod/nodejs-pod 3000:3000
+
+
+Keep this terminal running.
+
+Open another terminal and execute:
+curl http://localhost:3000
+
+
+Expected output:
+Hello from Node.js running inside Kubernetes!
+
+
+You can also open this address in your browser:
+http://localhost:3000
+
+
+Step 9: Stop port forwarding
+Press:
+Ctrl + C
+
+
+in the terminal running the port-forward command.
+Step 10: Delete all Pods
+kubectl delete pods --all
+
+
+Step 11: Delete all Services
+kubectl delete svc --all
+
+
+Step 12: Delete all Deployments
+kubectl delete deployments --all
+
+
+Step 13: Delete ConfigMap
+kubectl delete configmap nodejs-app-config
+
+
+Step 14: Stop Minikube
+minikube stop
