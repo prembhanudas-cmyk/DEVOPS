@@ -1,31 +1,101 @@
-Step 1: Start Minikube with CPU and Memory Allocation
+# **Program 10 – Kubernetes Dashboard and CLI for Cluster Monitoring**
 
+**Aim:** To monitor and manage a Kubernetes cluster using Kubernetes Dashboard (GUI) and kubectl (CLI).
+
+Follow these steps in the exact order. Don't skip any step.
+
+## **Step 1: Start Minikube**
+
+Open your Ubuntu terminal.
+
+```
 minikube start --cpus=2 --memory=4096
+```
 
-Step 2: Enable Kubernetes Dashboard
+This starts Kubernetes with 2 CPUs and 4 GB RAM.
 
+Check Minikube:
+
+```
+minikube status
+```
+
+Check the Kubernetes node:
+
+```
+kubectl get nodes
+```
+
+**Expected:** The node should show `Ready`.
+
+Important: If you get `connection refused` or the API server is stopped, stop here. Your earlier Minikube cluster had this problem. We must fix it before continuing.
+
+## **Step 2: Enable Kubernetes Dashboard**
+
+Run:
+
+```
+minikube addons enable dashboard
+```
+
+Expected:
+
+```
+The 'dashboard' addon is enabled
+```
+
+## **Step 3: Open Kubernetes Dashboard**
+
+Run:
+
+```
 minikube dashboard
+```
 
-Step 3: Create Project Directory
+The Dashboard will open in your browser.
 
+[安装Kubernetes Dashboard | Kuboard](https://images.openai.com/static-rsc-4/naMJwE4d22k0BtqD43rELDAT-4HPE8DisACIiCvzuqzx6esyvhSyqYr_nWoFvbTtevZPt-K52tdeVIe5Q30y-LS2fMx8DXJhkuf6XolqFnauft18AGgC3oHYnMRemJuy0Ho4lffZvhZG8cJozJP9tsU-x-8tCxtu3RiXqI9GND0?purpose=inline)
+
+[kuboard.cn](https://kuboard.cn/install/install-k8s-dashboard.html?utm_source=chatgpt.com)
+
+You can view:
+
+- Nodes
+- Pods
+- Deployments
+- Services
+- Logs and events
+
+**Keep this terminal open.** Open another terminal for the remaining steps.
+
+## **Step 4: Create Project Folder**
+
+In the second terminal, run:
+
+```
 mkdir Program-10
 cd Program-10
+```
 
-Step 4: Create YAML Files
+Your project folder is ready.
 
-touch deployment.yaml
-touch service.yaml
+## **Step 5: Create Deployment YAML File**
 
-Step 5: Create Deployment File
+Create the file:
 
+```
 nano deployment.yaml
+```
 
-Enter the following code:
+Paste the following code:
 
+```
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: nginx-deployment
+  labels:
+    app: nginx
 spec:
   replicas: 2
   selector:
@@ -37,19 +107,31 @@ spec:
         app: nginx
     spec:
       containers:
-      - name: nginx
-        image: nginx:latest
-        ports:
-        - containerPort: 80
+        - name: nginx
+          image: nginx:latest
+          ports:
+            - containerPort: 80
+```
 
-Save the file.
+Save the file:
 
-Step 6: Create Service File
+1. Press `Ctrl + O`.
+2. Press `Enter`.
+3. Press `Ctrl + X`.
 
+**Meaning:** This Deployment creates two Nginx Pods.
+
+## **Step 6: Create Service YAML File**
+
+Create the file:
+
+```
 nano service.yaml
+```
 
-Enter the following code:
+Paste:
 
+```
 apiVersion: v1
 kind: Service
 metadata:
@@ -58,71 +140,223 @@ spec:
   selector:
     app: nginx
   ports:
-  - protocol: TCP
-    port: 80
-    targetPort: 80
+    - protocol: TCP
+      port: 80
+      targetPort: 80
   type: NodePort
+```
 
-Save the file.
+Save using `Ctrl + O`, Enter, `Ctrl + X`.
 
-Step 7: Apply Resources
+**Meaning:** This Service provides network access to the Nginx Pods.
 
+## **Step 7: Apply Deployment**
+
+Run:
+
+```
 kubectl apply -f deployment.yaml
+```
+
+Expected:
+
+```
+deployment.apps/nginx-deployment created
+```
+
+## **Step 8: Apply Service**
+
+Run:
+
+```
 kubectl apply -f service.yaml
+```
 
-Step 8: Check Pods
+Expected:
 
+```
+service/nginx-service created
+```
+
+## **Step 9: Check Pods**
+
+Run:
+
+```
 kubectl get pods
+```
 
-Step 9: Check Nodes
+Expected: Two Nginx Pods should appear with `Running` status.
 
+## **Step 10: Check Deployment**
+
+```
+kubectl get deployments
+```
+
+Expected:
+
+- Deployment name: `nginx-deployment`
+- Desired replicas: 2
+- Ready replicas: 2
+
+## **Step 11: Check Nodes**
+
+```
 kubectl get nodes
+```
 
-Step 10: Check Services
+This displays the Kubernetes node and its status.
 
+## **Step 12: Check Services**
+
+```
 kubectl get svc
+```
 
-Step 11: Check Pod Logs
+You should see `nginx-service` with type `NodePort`.
 
+## **Step 13: Check All Resources**
+
+```
+kubectl get all
+```
+
+This displays Pods, Services, Deployments and ReplicaSets in the current namespace.
+
+## **Step 14: Check Pod Logs**
+
+First, find the Pod name:
+
+```
 kubectl get pods
+```
 
-kubectl logs <pod-name>
+Copy one Pod name and run:
 
-Step 12: Describe Pod Details
+```
+kubectl logs POD_NAME
+```
 
-kubectl describe pod <pod-name>
+Replace `POD_NAME` with the actual name.
 
-Step 13: Access Application via Minikube
+Example:
 
+```
+kubectl logs nginx-deployment-xxxxxxxxxx-xxxxx
+```
+
+This displays the Nginx container logs.
+
+## **Step 15: Describe Pod**
+
+Run:
+
+```
+kubectl describe pod POD_NAME
+```
+
+Replace `POD_NAME` with the actual Pod name.
+
+This displays detailed information about the Pod, its containers and events.
+
+## **Step 16: Open Nginx Application**
+
+Run:
+
+```
 minikube service nginx-service
+```
 
-Step 14: Monitor Kubernetes Dashboard
+Your browser should open the Nginx application.
 
-minikube dashboard
+[Installing a Web Server on Linux](https://images.openai.com/static-rsc-4/B_3jz01F3rqVqhqfaBLu9kWIeXZljet99ARInh4nUITIikgYUt9XlY8fxZsfFiVW72aIxVJ3L4gUySidbFyyYiuSq5oyIvYIi2G01E2IVyDV1vuf6cGYfJmCbGW33PI20ByZInXQ87fr61mB0lvKpIRwK1Yzh0LkUAskc9aq-go?purpose=inline)
 
-Step 15: Display All Pods
+[noob2poweruser.com](https://www.noob2poweruser.com/installing-a-web-server-on-linux/?utm_source=chatgpt.com)
 
-kubectl get pods -A
+You should see **Welcome to nginx!**
 
-Step 16: Cleanup Process
+## **Step 17: Monitor Using Dashboard**
 
-Delete all Pods:
+Go back to the Dashboard opened in Step 3.
 
-kubectl delete pods --all
+Select the `default` namespace.
 
-Delete all Services:
+Check the following:
 
-kubectl delete svc --all
+1. Deployments – `nginx-deployment`
+2. Pods – Two Nginx Pods
+3. Services – `nginx-service`
 
-Delete all Deployments:
+You can also click a Pod to inspect its details, logs and events.
 
-kubectl delete deployments --all
+## **Step 18: Delete the Resources**
 
-Alternatively, remove only the resources created by this program:
+After completing the experiment, delete the Service:
 
+```
 kubectl delete -f service.yaml
+```
+
+Delete the Deployment:
+
+```
 kubectl delete -f deployment.yaml
+```
 
-RESULT
+Check:
 
-Successfully demonstrated Kubernetes Dashboard and CLI for cluster monitoring using Minikube, Deployment and Service resources.
+```
+kubectl get all
+```
+
+The Nginx resources should be removed.
+
+## **Step 19: Stop Minikube**
+
+```
+minikube stop
+```
+
+Your experiment is complete.
+
+## **Final practical command sequence**
+
+Use this for quick revision during your lab exam.
+
+| Order | Command                                 | Purpose             |
+| ----- | --------------------------------------- | ------------------- |
+| 1     | `minikube start --cpus=2 --memory=4096` | Start cluster       |
+| 2     | `minikube status`                       | Check status        |
+| 3     | `kubectl get nodes`                     | Check nodes         |
+| 4     | `minikube addons enable dashboard`      | Enable Dashboard    |
+| 5     | `minikube dashboard`                    | Open Dashboard      |
+| 6     | `kubectl apply -f deployment.yaml`      | Create Deployment   |
+| 7     | `kubectl apply -f service.yaml`         | Create Service      |
+| 8     | `kubectl get pods`                      | Check Pods          |
+| 9     | `kubectl get deployments`               | Check Deployment    |
+| 10    | `kubectl get nodes`                     | Check Nodes         |
+| 11    | `kubectl get svc`                       | Check Services      |
+| 12    | `kubectl get all`                       | Check all resources |
+| 13    | `kubectl logs POD_NAME`                 | View logs           |
+| 14    | `kubectl describe pod POD_NAME`         | Inspect Pod         |
+| 15    | `minikube service nginx-service`        | Open Nginx          |
+| 16    | `kubectl delete -f service.yaml`        | Delete Service      |
+| 17    | `kubectl delete -f deployment.yaml`     | Delete Deployment   |
+| 18    | `minikube stop`                         | Stop cluster        |
+
+**Remember the flow:**
+
+Start Minikube
+
+Enable Dashboard
+
+Create YAML Files
+
+Apply Deployment and Service
+
+Monitor using CLI and Dashboard
+
+Cleanup and Stop
+
+**One important thing:** Complete Step 1 first and verify that the API server is running. Your previous Minikube issue needs to be resolved before this practical can work.
