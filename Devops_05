@@ -181,6 +181,141 @@ sudo docker ps
 The Jenkins container should appear with the name:
 jenkins-ci
 
+-----------------------------------------------------------------------------------------------------------------------------------------------
+Modification add author and change port number :
+Step 2: Create Dockerfile
+Open:
+nano Dockerfile
+
+
+Paste:
+FROM jenkins/jenkins:lts
+
+USER root
+
+RUN apt-get update && apt-get install -y docker.io
+
+USER jenkins
+
+RUN jenkins-plugin-cli --plugins configuration-as-code
+
+
+Save: Ctrl + O → Enter → Ctrl + X.
+Step 3: Create docker-compose.yml
+Open:
+nano docker-compose.yml
+
+
+Paste this complete configuration:
+services:
+  jenkins:
+    build: .
+    image: program5-jenkins:latest
+    container_name: jenkins-ci
+    restart: unless-stopped
+
+    ports:
+      - "8081:8080"
+      - "50000:50000"
+
+    labels:
+      author: "Prem"
+      application: "Jenkins"
+      project: "Program-5"
+      purpose: "Continuous Integration"
+
+    environment:
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
+      CASC_JENKINS_CONFIG: "/tmp/jenkins.yaml"
+
+    volumes:
+      - jenkins_home:/var/jenkins_home
+
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        cat > /tmp/jenkins.yaml <<'EOF'
+        jenkins:
+          securityRealm:
+            local:
+              allowsSignup: false
+              users:
+                - id: prem
+                  password: "Prem@12345"
+          authorizationStrategy:
+            loggedInUsersCanDoAnything:
+              allowAnonymousRead: false
+        EOF
+        exec /usr/bin/tini -- /usr/local/bin/jenkins.sh
+
+volumes:
+  jenkins_home:
+
+
+Save the file.
+Step 4: Validate Docker Compose configuration
+Execute:
+sudo docker compose config
+
+
+If the configuration is valid, Docker Compose will display the combined configuration without an error.
+Step 5: Stop the previous Jenkins container
+sudo docker compose down
+
+
+Do not use -v, because we want to preserve the existing Jenkins data.
+Step 6: Build and start Jenkins
+sudo docker compose up --build -d
+
+
+Wait for Jenkins to start.
+Step 7: Check running container
+sudo docker ps
+
+
+Expected port mapping:
+0.0.0.0:8081->8080/tcp
+
+
+Step 8: Verify Docker labels
+Execute:
+sudo docker inspect jenkins-ci --format '{{json .Config.Labels}}'
+
+
+Expected labels include:
+author: Prem
+application: Jenkins
+project: Program-5
+purpose: Continuous Integration
+
+
+Step 9: Check Jenkins configuration
+Check whether the configuration file was created:
+sudo docker exec jenkins-ci cat /tmp/jenkins.yaml
+
+
+Check startup logs:
+sudo docker logs jenkins-ci
+
+
+Step 10: Open Jenkins
+New Jenkins port
+Jenkins URL
+http://localhost:8081
+ Copy URL
+Login credentials:
+Field	Value
+Username	prem
+Password	Prem@12345
+Security: This is a lab demonstration password. Change it before real use and don't publish it in a public GitHub repository.
+Final project structure
+p05/
+│
+├── Dockerfile
+│
+└── docker-compose.yml
+--------------------------------------------------------------------------------------------------------------------------------------------------
 
 Step 14: Stop Jenkins
 Execute:
