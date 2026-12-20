@@ -1,59 +1,53 @@
+Program 9: Kubernetes Labels and Namespaces
+1. Understand what we are doing
+- Namespace: Separates Kubernetes resources into different environments, such as development and production.
+- Label: Adds a category to a Pod, such as frontend or backend.
+- Selector: Filters Pods using their labels.
+What we will create
+dev namespace
+- frontend-pod
+- backend-pod
 
-PROGRAM – 9
+prod namespace
+- frontend-pod
+- backend-pod
 
-ORGANIZE KUBERNETES PODS USING LABELS AND NAMESPACES
 
-Step 1: Check Docker
+2. Start Minikube
+Open your Ubuntu terminal (not inside minikube ssh).
+minikube start
 
-docker --version
 
-Displays the installed Docker version.
-Confirms that Docker is installed.
+Wait until startup finishes. Don't press Ctrl+C.
 
-Step 2: Check Kubernetes
+Check status:
+minikube status
 
-kubectl version --client
 
-Displays the installed kubectl client version.
-Confirms that Kubernetes command-line tools are available.
+Expected: host, kubelet and apiserver should show Running.
 
-Step 3: Start Minikube
-
-minikube start --driver=docker
-
-Starts a local Kubernetes cluster using Docker.
-Wait until the cluster starts successfully.
-
-Step 4: Verify Kubernetes Node
-
+Check Kubernetes:
 kubectl get nodes
 
-Displays the available Kubernetes nodes.
-The node status should be Ready.
 
-Step 5: Create Project Directory
+You should see your Minikube node in Ready status.
+If Minikube still shows the earlier API-server error, stop here. This experiment cannot run until the cluster is healthy. Don't delete or reset your existing cluster.
 
-mkdir Program-9
-cd Program-9
+3. Create project folder
+mkdir -p ~/Program-09
+cd ~/Program-09
 
-Creates a directory named Program-9.
-Enters the project directory.
 
-Step 6: Create YAML Files
+Check:
+pwd
 
-touch namespaces.yaml
-touch pods.yaml
 
-Creates two YAML configuration files.
-One is for namespaces and another is for Pods.
-
-Step 7: Create Namespace Configuration
-
+4. Create namespaces.yaml
+Open the file:
 nano namespaces.yaml
 
-Opens the namespace configuration file.
-Enter the following YAML code:
 
+Paste:
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -64,168 +58,169 @@ kind: Namespace
 metadata:
   name: prod
 
-Save using Ctrl + O, Enter and Ctrl + X.
 
-Step 8: Create Pod Configuration
+Save using Ctrl + O, Enter, then Ctrl + X.
 
-nano pods.yaml
-
-Opens the Pod configuration file.
-Enter the following YAML code:
-
-apiVersion: v1
-kind: Pod
-metadata:
-  name: frontend-pod
-  namespace: dev
-  labels:
-    app: frontend
-    env: dev
-spec:
-  containers:
-    - name: frontend
-      image: nginx
-      ports:
-        - containerPort: 80
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: backend-pod
-  namespace: dev
-  labels:
-    app: backend
-    env: dev
-spec:
-  containers:
-    - name: backend
-      image: nginx
-      ports:
-        - containerPort: 80
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: frontend-pod
-  namespace: prod
-  labels:
-    app: frontend
-    env: prod
-spec:
-  containers:
-    - name: frontend
-      image: nginx
-      ports:
-        - containerPort: 80
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: backend-pod
-  namespace: prod
-  labels:
-    app: backend
-    env: prod
-spec:
-  containers:
-    - name: backend
-      image: nginx
-      ports:
-        - containerPort: 80
-
-Save using Ctrl + O, Enter and Ctrl + X.
-
-Step 9: Apply Namespace Configuration
-
+Apply the file:
 kubectl apply -f namespaces.yaml
 
-Creates the dev and prod namespaces.
-Displays the namespace creation status.
 
-Step 10: Apply Pod Configuration
+Verify:
+kubectl get namespaces
+
+
+You should see dev and prod.
+5. Create pods.yaml
+Open:
+nano pods.yaml
+
+
+Paste the complete YAML:
+apiVersion: v1
+kind: Pod
+metadata:
+  name: frontend-pod
+  namespace: dev
+  labels:
+    app: frontend
+    env: dev
+spec:
+  containers:
+    - name: frontend
+      image: nginx
+      ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backend-pod
+  namespace: dev
+  labels:
+    app: backend
+    env: dev
+spec:
+  containers:
+    - name: backend
+      image: nginx
+      ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: frontend-pod
+  namespace: prod
+  labels:
+    app: frontend
+    env: prod
+spec:
+  containers:
+    - name: frontend
+      image: nginx
+      ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backend-pod
+  namespace: prod
+  labels:
+    app: backend
+    env: prod
+spec:
+  containers:
+    - name: backend
+      image: nginx
+      ports:
+        - containerPort: 80
+
+
+Save with Ctrl + O, Enter, Ctrl + X.
+
+What do these fields mean?
+Field	Meaning
+apiVersion	Kubernetes API version
+kind	Type of resource
+metadata.name	Pod name
+namespace	Environment
+labels	Pod category
+image	Container image
+containerPort	Port used by container
+6. Apply the Pod YAML file
+kubectl apply -f pods.yaml
+
+
+Expected: four Pods created.
+7. Verify Pods by namespace
+Show Pods in the development namespace:
+kubectl get pods -n dev
+
+
+Show Pods in production:
+kubectl get pods -n prod
+
+
+Show Pods in all namespaces:
+kubectl get pods -A
+
+
+Wait until the Pods show Running. If they show ContainerCreating, wait a little longer.
+8. Filter Pods using labels
+Show all Pods with the frontend label:
+kubectl get pods -l app=frontend -A
+
+
+Show all Pods with the backend label:
+kubectl get pods -l app=backend -A
+
+
+Show only development frontend Pods:
+kubectl get pods -n dev -l app=frontend
+
+
+Show only production frontend Pods:
+kubectl get pods -n prod -l app=frontend
+
+
+Display Pods with their labels:
+kubectl get pods -A --show-labels
+
+
+9. Cleanup process
+Your manual gives these commands:
+kubectl delete pods --all -n dev
+kubectl delete pods --all -n prod
+
+
+Delete the namespaces after deleting their Pods:
+kubectl delete namespace dev prod
+
+
+Note: Deleting namespaces also deletes all resources inside them. Do this only after completing the experiment.
+10. Expected outcome
+You have successfully demonstrated:
+1. Creating Kubernetes namespaces.
+2. Separating development and production environments.
+3. Creating Pods in different namespaces.
+4. Assigning labels to Pods.
+5. Filtering Pods using label selectors.
+6. Listing Pods across namespaces.
+Complete command revision
+After creating both YAML files, these are the main commands to remember:
+minikube start
+
+kubectl apply -f namespaces.yaml
+kubectl get namespaces
 
 kubectl apply -f pods.yaml
 
-Creates four Pods in the respective namespaces.
-Each namespace contains one frontend and one backend Pod.
-
-Step 11: Verify Namespaces
-
-kubectl get namespaces
-
-Displays all available namespaces in the cluster.
-Verify that dev and prod are Active.
-
-Step 12: Verify Pods in Development Namespace
-
 kubectl get pods -n dev
-
-Displays all Pods in the development namespace.
-Verify frontend-pod and backend-pod.
-
-Step 13: Verify Pods in Production Namespace
-
 kubectl get pods -n prod
-
-Displays all Pods in the production namespace.
-Verify frontend-pod and backend-pod.
-
-Step 14: Display All Pods
-
 kubectl get pods -A
 
-Displays Pods from all namespaces.
-Verify that all four created Pods are Running.
-
-Step 15: Display Pods with Labels
+kubectl get pods -l app=frontend -A
+kubectl get pods -l app=backend -A
 
 kubectl get pods -A --show-labels
-
-Displays all Pods along with their assigned labels.
-Verify app and env labels for each Pod.
-
-Step 16: Filter Frontend Pods in Dev Namespace
-
-kubectl get pods -n dev -l app=frontend
-
-Displays only frontend Pods in the dev namespace.
-Verifies filtering using the app=frontend label.
-
-Step 17: Filter Backend Pods in Prod Namespace
-
-kubectl get pods -n prod -l app=backend
-
-Displays only backend Pods in the prod namespace.
-Verifies filtering using the app=backend label.
-
-Step 18: Describe Pod Details
-
-kubectl describe pod frontend-pod -n dev
-
-Displays detailed information about the frontend Pod.
-Shows its namespace, labels, container, image and status.
-
-Step 19: Cleanup Process – Delete Pods
-
-kubectl delete -f pods.yaml
-
-Deletes all four Pods created using the YAML file.
-Displays the Pod deletion status.
-
-Step 20: Delete Namespaces
-
-kubectl delete -f namespaces.yaml
-
-Deletes the dev and prod namespaces.
-Removes the namespaces and their remaining resources.
-
-Step 21: Verify Cleanup
-
-kubectl get namespaces
-
-Displays the remaining namespaces.
-Confirms that dev and prod have been deleted.
-
-RESULT
-
-Successfully organized Kubernetes Pods using Labels and Namespaces. Created development and production namespaces, deployed four Nginx Pods, verified their status and filtered Pods using labels.
