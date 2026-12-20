@@ -1,0 +1,122 @@
+# **PROGRAM 3**
+
+## **CODE A DOCKERIZED PYTHON FLASK APPLICATION**
+### **Step 1: Create Project Folder**
+Open the GitHub Codespaces terminal and execute:
+
+mkdir Program-3
+cd Program-3(PToject structure)
+
+Dockerfile
+requirements.txt
+app.py
+
+### **Step 2: Create Dockerfile**
+
+Create a file named Dockerfile.
+
+```
+nano Dockerfile
+```
+
+Enter the following code:
+
+```
+FROM python:latest
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE 5000
+
+CMD ["python", "app.py"]
+```
+
+Save the file using Ctrl + O, Enter and Ctrl + X.
+
+### **Step 3: Create app.py**
+
+Create the Python application file.
+
+```
+nano app.py
+```
+
+Enter the following code:
+
+```
+from flask import Flask
+app = Flask(__name__)
+@app.route("/")
+def home():    
+   return "Hello from Simple Flask Docker!"
+if __name__ == "__main__":    
+   app.run(host="0.0.0.0", port=5000)
+```
+
+Save the file.
+
+### **Step 4: Create requirements.txt**
+
+Create the requirements file.
+
+```
+nano requirements.txt
+```
+
+Enter:
+
+```
+Flask==2.3.3
+```
+
+Save the file.
+
+### **Step 5: Build Docker Image**
+
+Execute the following command:
+
+```
+docker build -t program-3 .
+```
+
+This command builds a Docker image named program-3 using the Dockerfile.
+
+To check the created image:
+
+```
+docker images
+```
+
+### **Step 7: Run Docker Container**
+
+Execute:
+
+```
+docker run -p 5000:5000 program-3
+```
+
+This command runs the Docker container and maps port 5000 of the host to port 5000 of the container.
+
+3. Open the forwarded URL in a web browser.
+
+**Expected Output:**
+Hello from Simple Flask Docker!
+
+### **Step 9: Stop and Remove Docker Container**
+
+Stop the running container by pressing Ctrl + C.
+
+List all containers:
+
+docker ps -a
+
+Remove the container:
+docker rm <container-id>
+Remove the Docker image:
+docker rmi program-3
