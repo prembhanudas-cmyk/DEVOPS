@@ -1,0 +1,559 @@
+# **PROGRAM 6 – Docker Image Deployment to Docker Hub, GHCR and GitHub**
+
+**Objective:** To create a Node.js application, build a Docker image, upload it to Docker Hub and GitHub Container Registry (GHCR), and push the source code to GitHub.
+
+This procedure includes the corrections from the errors encountered during your practical, especially:
+
+- Docker image tag missing.
+- Incorrect GitHub username in GHCR.
+- GHCR permission denied.
+- GitHub push rejected because the remote repository already had files.
+- Git merge conflicts in `Dockerfile` and `package.json`.
+
+Follow the steps in order. Don't skip the verification commands.
+
+## **1. Required account details**
+
+Use these usernames consistently:
+
+| Platform   | Username            |
+| ---------- | ------------------- |
+| Docker Hub | `premkamble05`      |
+| GitHub     | `prembhanudas-cmyk` |
+
+Your image addresses:
+
+```
+Docker Hub:
+premkamble05/program-6:latest
+
+GHCR:
+ghcr.io/prembhanudas-cmyk/program-6:latest
+
+GitHub:
+https://github.com/prembhanudas-cmyk/program-6
+```
+
+## **2. Generate authentication tokens**
+
+You need two separate tokens.
+
+**A. Docker Hub Access Token**
+
+1. Open [Docker Hub](https://hub.docker.com/?utm_source=chatgpt.com).
+2. Login to your account.
+3. Open Account Settings → Personal access tokens.
+4. Generate a token named `Program-6`.
+5. Select Read & Write permission.
+6. Copy and save the token privately.
+
+**B. GitHub Personal Access Token**
+
+1. Open [GitHub classic token settings](https://github.com/settings/tokens?utm_source=chatgpt.com).
+2. Select Generate new token (classic).
+3. Enter the name `Program-6-GHCR`.
+4. Select an expiry date.
+5. Enable:
+   - `read:packages`
+   - `write:packages`
+6. Generate and copy the token.
+
+Use the GitHub token only for GHCR authentication. Never share it or commit it to GitHub.
+
+**Important:** Revoke the GitHub token you previously exposed in the chat. Use a newly generated token.
+
+## **3. Create the project directory**
+
+Open Ubuntu terminal:
+
+```
+mkdir -p ~/p06
+cd ~/p06
+```
+
+Check your current directory:
+
+```
+pwd
+```
+
+Expected:
+
+```
+/home/prem/p06
+```
+
+## **4. Create package.json**
+
+```
+nano package.json
+```
+
+Paste:
+
+```
+
+{
+  "name": "program-6",
+  "version": "1.0.0",
+  "description": "Docker deployment application",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
+
+```
+
+Save using `Ctrl + O`, `Enter`, `Ctrl + X`.
+
+## **5. Create index.js**
+
+```
+nano index.js
+```
+
+Paste:
+
+```
+
+const express = require("express");
+const app = express();
+
+app.get("/", (req, res) => {
+    res.send("Hello from Program 6 Docker Application!");
+});
+
+app.listen(3000, "0.0.0.0", () => {
+    console.log("Server running on port 3000");
+});
+
+```
+
+Save the file.
+
+## **6. Create Dockerfile**
+
+```
+nano Dockerfile
+```
+
+Paste:
+
+```
+
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+EXPOSE 3000
+CMD ["npm", "start"]
+
+```
+
+Save the file.
+
+## **7. Create .dockerignore**
+
+```
+nano .dockerignore
+```
+
+Paste:
+
+```
+node_modules
+.git
+PAT.txt
+.env
+```
+
+Save the file.
+
+## **8. Build the Docker image**
+
+```
+docker build -t program-6:latest .
+```
+
+Verify:
+
+```
+docker images
+```
+
+You should see:
+
+```
+program-6    latest
+```
+
+## **9. Test the application locally**
+
+Run:
+
+```
+docker run -d --name program6-test -p 3000:3000 program-6:latest
+```
+
+Test:
+
+```
+curl http://localhost:3000
+```
+
+Expected:
+
+```
+Hello from Program 6 Docker Application!
+```
+
+Stop and remove the test container:
+
+```
+docker rm -f program6-test
+```
+
+If port 3000 is already occupied, use `-p 3001:3000` and test `http://localhost:3001`.
+
+## **10. Login to Docker Hub**
+
+Execute:
+
+```
+docker login -u premkamble05
+```
+
+When prompted:
+
+```
+Password:
+```
+
+Paste your **Docker Hub Access Token** and press Enter.
+
+Expected:
+
+```
+Login Succeeded
+```
+
+## **11. Tag the Docker image for Docker Hub**
+
+```
+docker tag program-6:latest premkamble05/program-6:latest
+```
+
+Verify:
+
+```
+docker images
+```
+
+## **12. Push the image to Docker Hub**
+
+```
+docker push premkamble05/program-6:latest
+```
+
+Expected:
+
+```
+latest: digest: sha256:...
+```
+
+Verify your upload:
+
+[Check Docker Hub Program-6 image](https://hub.docker.com/r/premkamble05/program-6/tags?utm_source=chatgpt.com)
+
+## **13. Login to GitHub Container Registry (GHCR)**
+
+First logout from any old GHCR session:
+
+```
+docker logout ghcr.io
+```
+
+Now login:
+
+```
+docker login ghcr.io -u prembhanudas-cmyk
+```
+
+When prompted:
+
+```
+Password:
+```
+
+Paste your **new GitHub PAT** and press Enter.
+
+Expected:
+
+```
+Login Succeeded
+```
+
+Do not put the PAT directly into the command or a text file.
+
+## **14. Tag the image for GHCR**
+
+This is important. You must tag the local image before pushing it.
+
+```
+docker tag program-6:latest ghcr.io/prembhanudas-cmyk/program-6:latest
+```
+
+Verify:
+
+```
+docker images
+```
+
+You should see all three names:
+
+```
+program-6                                  latest
+premkamble05/program-6                     latest
+ghcr.io/prembhanudas-cmyk/program-6        latest
+```
+
+## **15. Push the image to GHCR**
+
+```
+docker push ghcr.io/prembhanudas-cmyk/program-6:latest
+```
+
+Expected:
+
+```
+latest: digest: sha256:...
+```
+
+Verify:
+
+[Check GitHub Packages](https://github.com/users/prembhanudas-cmyk/packages?utm_source=chatgpt.com)
+
+### **If GHCR says&#x20;**`denied`
+
+Check the following:
+
+1. Confirm that your username is exactly `prembhanudas-cmyk`.
+2. Confirm that your PAT has `read:packages` and `write:packages`.
+3. Check that the token has not expired or been revoked.
+4. Check that your account has permission to publish to the package.
+5. If an existing package is linked to a repository, check its package settings and repository access.
+
+Then reauthenticate:
+
+```
+docker logout ghcr.io
+docker login ghcr.io -u prembhanudas-cmyk
+```
+
+Paste the new GitHub PAT at the password prompt and retry the push.
+
+**Remember:** `Login Succeeded` confirms authentication, but does not guarantee permission to push to every package.
+
+## **16. Create a GitHub repository**
+
+Open:
+
+[Create GitHub repository](https://github.com/new?utm_source=chatgpt.com)
+
+Enter:
+
+- Repository name: `program-6`
+- Owner: `prembhanudas-cmyk`
+- Visibility: Public or Private
+
+If creating a completely new repository, leave README, `.gitignore` and license initialization unchecked.
+
+Click **Create repository**.
+
+## **17. Prepare Git files**
+
+Create `.gitignore`:
+
+```
+nano .gitignore
+```
+
+Paste:
+
+```
+node_modules/
+.env
+PAT.txt
+```
+
+Save the file.
+
+Make sure you do not have any PAT or password files in your project.
+
+## **18. Initialize Git**
+
+```
+git init
+```
+
+Set your Git identity:
+
+```
+git config user.name "Prem Kamble"
+git config user.email "YOUR_GITHUB_EMAIL"
+```
+
+Replace `YOUR_GITHUB_EMAIL` with your GitHub account email.
+
+## **19. Add project files**
+
+```
+git add .
+```
+
+Check:
+
+```
+git status
+```
+
+Commit:
+
+```
+git commit -m "Initial commit - Program 6"
+```
+
+If Git says there is nothing to commit, that's fine; continue.
+
+## **20. Connect your GitHub repository**
+
+```
+git branch -M main
+```
+
+Set the remote URL:
+
+```
+git remote add origin https://github.com/prembhanudas-cmyk/program-6.git
+```
+
+If `origin` already exists, use:
+
+```
+git remote set-url origin https://github.com/prembhanudas-cmyk/program-6.git
+```
+
+Verify:
+
+```
+git remote -v
+```
+
+## **21. Push source code to GitHub**
+
+Because your GitHub repository already contains files, first fetch and merge its existing history:
+
+```
+git fetch origin
+```
+
+Then:
+
+```
+git pull origin main --no-rebase --allow-unrelated-histories
+```
+
+If Git reports conflicts in `Dockerfile` or `package.json`, edit those files and keep the correct application code given in Steps 4–6.
+
+After resolving conflicts:
+
+```
+git add Dockerfile package.json
+git add .
+git commit -m "Resolve merge conflicts"
+```
+
+If no conflicts occur, you do not need the conflict-resolution commit.
+
+Finally:
+
+```
+git push -u origin main
+```
+
+Expected:
+
+```
+main -> main
+branch 'main' set up to track 'origin/main'
+```
+
+Verify:
+
+[Open your GitHub Program-6 repository](https://github.com/prembhanudas-cmyk/program-6?utm_source=chatgpt.com)
+
+## **22. Final verification**
+
+Run:
+
+```
+docker images
+```
+
+Check the three image names:
+
+```
+program-6
+premkamble05/program-6
+ghcr.io/prembhanudas-cmyk/program-6
+```
+
+Check Git:
+
+```
+git status
+```
+
+Expected:
+
+```
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+```
+
+## **23. Common errors and their solutions**
+
+| Error                                                 | Correct solution                                                            |
+| ----------------------------------------------------- | --------------------------------------------------------------------------- |
+| `tag does not exist`                                  | Run `docker tag` before `docker push`.                                      |
+| `owner not found`                                     | Correct the GitHub username in the GHCR image path.                         |
+| `denied`                                              | Check PAT permissions and package write access.                             |
+| `Login Succeeded` but push denied                     | Authentication worked, but package authorization may be missing.            |
+| `fetch first`                                         | Fetch and integrate the remote GitHub commits before pushing.               |
+| `Need to specify how to reconcile divergent branches` | Use `git pull origin main --no-rebase`.                                     |
+| `CONFLICT (add/add)`                                  | Edit conflicting files, remove conflict markers, then `git add` and commit. |
+| `port is already allocated`                           | Change the host port, e.g. `3001:3000`.                                     |
+
+## **24. Final practical result**
+
+Successfully:
+
+1. Created a Node.js application using Express.
+2. Created a Dockerfile.
+3. Built and tested a Docker image.
+4. Uploaded the image to Docker Hub.
+5. Uploaded the image to GitHub Container Registry.
+6. Uploaded the project source code to GitHub.
+
+Manual deployment completed
+
+**Important:** If your practical title specifically requires an *automated build pipeline*, you still need a GitHub Actions workflow. The steps above perform manual builds and pushes; they do not automatically publish a new image after every GitHub push.
+
+For a fresh attempt in the future, the easiest way to avoid your earlier Git conflicts is to create the GitHub repository first, clone it using `git clone`, and then create your project files inside the cloned folder.
