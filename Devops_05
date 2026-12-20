@@ -1,551 +1,207 @@
-Prem, let's perform Program 5: Demonstrate CI Integration by Running Jenkins in a Docker Container from absolute scratch. I'll explain every command, where to execute it, which files to create, and how to verify the output.
-
-We'll do it practically, just like you're performing it in your DevOps lab. 🚀
-
-### Program 5 – Run Jenkins Inside a Docker Container
-
-![jamon.ca](https://images.openai.com/static-rsc-4/DZnrXfwoAcXddV0n6445LwWTvMyvsEzbd1HeToATRzHuckjVVt3jh1xyxS4Sj2tJfXQU1dKBN1mgoZ3GeWfawGUWXrrPaB29eEXAm0MwzckheJSYeyRc0eVLgySXyr0YaMEZzTRsISzQhe_hLLytmngKgl_wswubcSXAeiBxt1lk3IHJapp7-5jF6tZthunU?purpose=fullsize)
-
-### 1\. Understand what we are building
-
-First, understand the concept.
-
-* Docker: Runs applications inside containers.
-
-* Jenkins: Automates software building, testing and deployment.
-
-* CI (Continuous Integration): Automatically builds and tests code whenever developers make changes.
-
-Our objective is to run Jenkins inside a Docker container.
-
-Architecture of our project
-
-Your Computer
-
-Host machine – Docker installed
-
-Docker Container
-
-### Jenkins
-
-Runs on port 8080
-
-Docker CLI
-
-Communicates with the host Docker Engine through docker.sock
-
-Browser \*\*http://localhost:8080\*\*
-
-### 2\. Software requirements
-
-You need:
-
-* Docker Desktop (Windows) or Docker Engine (Linux).
-
-* Docker Compose.
-
-* VS Code (recommended).
-
-* Chrome or any web browser.
-
-Check whether Docker is installed.
-
-Open your terminal (Ubuntu terminal, VS Code terminal, or PowerShell).
-
-Execute:
-
-```bash
-docker --version
-```
-
-Then:
-
-```bash
-docker compose version
-```
-
-If both commands display version numbers, you're ready.
-
-Check Docker is running:
-
-```bash
-docker info
-```
-
-If you get a connection error, start Docker Desktop or the Docker service before proceeding.
-
-### 3\. Create the project folder
-
-We need to create a folder named `program-5`.
-
-Execute these commands one by one:
-
-```bash
-mkdir program-5
-```
-
-This creates a new folder.
-
-```bash
-cd program-5
-```
-
-This enters the folder.
-
-Now open the folder in VS Code:
-
-```bash
-code .
-```
-
-Your project structure will look like this:
-
-```text
-program-5/
+ 5)Demonstrate CI Integration by Running Jenkins in a Docker Container.
+ 
+ program-5/
 │
 ├── Dockerfile
 │
 └── docker-compose.yml
-```
 
-We need to create two files.
+Step 1: Check Docker and Docker Compose
+Open the Ubuntu terminal and execute:
+docker --version
+docker compose version
 
-### 4\. Create Dockerfile
 
-Inside VS Code:
+Check whether Docker service is running:
+sudo systemctl start docker
 
-* Right-click the project folder.
 
-* Select New File.
+Step 2: Create Project Folder
+Create a folder named program-5.
+mkdir program-5
+cd program-5
 
-* Name it `Dockerfile`.
 
-* Copy the following code.
+Step 3: Create Dockerfile
+Create a file named Dockerfile.
+nano Dockerfile
 
-Dockerfile
 
-```dockerfile
+Enter the following code:
 
 FROM jenkins/jenkins:lts
-
-# Switch to root user
 USER root
-
-# Install Docker CLI
-RUN apt-get update && \
-    apt-get install -y docker.io && \
-    rm -rf /var/lib/apt/lists/*
-
-# Switch back to Jenkins user
+RUN apt-get update && apt-get install -y docker.io
 USER jenkins
-```
 
-### Understand each line
 
-| Command                   | Purpose                                             |
-| ------------------------- | --------------------------------------------------- |
-| FROM                      | Downloads the Jenkins base image                    |
-| USER root                 | Gives administrator privileges inside the container |
-| RUN apt-get update        | Updates package information                         |
-| apt-get install docker.io | Installs Docker tools                               |
-| USER jenkins              | Switches back to Jenkins user                       |
+Save the file using Ctrl + O, Enter and Ctrl + X.
 
-Important: Installing Docker tools does not start another Docker daemon. We will connect Jenkins to the host Docker Engine using the Docker socket in the Compose file.
+Step 4: Create docker-compose.yml
+Create a Docker Compose file.
+nano docker-compose.yml
+Enter the following code:
 
-### 5\. Create docker-compose.yml
-
-Now create another file:
-
-`docker-compose.yml`
-
-Copy this code:
-
-```yaml
 
 services:
   jenkins:
     build: .
     image: program5-jenkins:latest
     container_name: jenkins-ci
-
     ports:
       - "8080:8080"
       - "50000:50000"
-
     volumes:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
 
-    restart: unless-stopped
-
 volumes:
   jenkins_home:
-```
 
-### Understand docker-compose.yml
 
-| Configuration  | Explanation                                  |
-| -------------- | -------------------------------------------- |
-| services       | Defines the services                         |
-| jenkins        | Name of our service                          |
-| build: .       | Builds using the current folder's Dockerfile |
-| image          | Names our Docker image                       |
-| container_name | Names the container                          |
-| 8080:8080      | Maps Jenkins web port                        |
-| 50000:50000    | Maps Jenkins agent port                      |
-| jenkins_home   | Stores Jenkins data                          |
-| docker.sock    | Connects Jenkins to host Docker              |
+Save the file.
+Step 5: Build and Run Jenkins
+Execute the following command:
 
-Important security note: Mounting `docker.sock` gives Jenkins substantial control over the host Docker Engine. Use this setup only in a trusted lab environment.
+sudo docker compose up --build -d
 
-### 6\. Build and run Jenkins
+This command builds the Jenkins Docker image and starts the Jenkins container in the background(It will take 5-10min time).
 
-Now comes the most important practical step.
+Check running containers:
+sudo docker ps
 
-Open the terminal inside the `program-5` folder.
 
-Execute:
+Check Docker images:
+sudo docker images
 
-```bash
-docker compose up -d --build
-```
 
-What does this command do?
+Step 6: Test Jenkins
+Open a web browser and enter the following URL:
+http://localhost:8080
 
-* `docker compose`: Runs Docker Compose.
 
-* `up`: Creates and starts containers.
+Jenkins login or initial setup page will appear.
 
-* `-d`: Runs containers in the background.
+To get the initial administrator password, execute:
 
-* `--build`: Builds the Docker image before starting.
+sudo docker exec jenkins-ci cat /var/jenkins_home/secrets/initialAdminPassword
 
-Expected result
+Above command give an password and Copy the password and enter it on the Jenkins setup page.
 
-Docker will:
+Follow the instructions to complete the initial Jenkins setup.
+Step 1: Unlock Jenkins
+1. Open the web browser.
+2. Enter the following URL:
+http://localhost:8080
 
-* Download the Jenkins base image.
 
-* Install Docker tools.
+3. Enter the initial administrator password obtained from the terminal.
+4. Click Continue.
+Step 2: Install Jenkins Plugins
+1. Select Install suggested plugins.
+2. Wait until all plugins are installed.
+3. Create an administrator account.
+4. Enter username, password, name and email.
+5. Click Save and Continue.
+Step 3: Configure Jenkins URL
+1. Keep the default Jenkins URL:
+http://localhost:8080/
 
-* Build your custom Jenkins image.
 
-* Create the Jenkins container.
+2. Click Save and Finish.
+3. Click Start using Jenkins.
+The Jenkins Dashboard will appear.
+Step 4: Create a New Jenkins Job
+1. Click New Item.
+2. Enter the job name:
+Program-5-CI-Demo
 
-* Start Jenkins.
 
-![Deploying Jenkins CI/CD to Docker | by Michael Rodgers | Medium](https://images.openai.com/static-rsc-4/k1Cc-IPvUJa49H0giRoKGBOODGvSw37-Ux3xeH0A0s5TuxaG3xDF-H_MF9qMkpIU6f4sO_RiF8VSEFZIlBhw-ft0Z9nE539VHi2oz-FSbntKLrotxC5oI5ZMoVOc0hED1LjyboR5kkKtx5hQqFBE10hE2nEdA_dMaD5wwfWWB2AU7wP64XH54xCVoxrnyGyw?purpose=fullsize)
+3. Select Freestyle project.
+4. Click OK.
+Step 5: Configure General Settings
+1. Enter the description:
+Demonstration of CI using Jenkins Docker Container
 
-### Check whether Jenkins is running
 
-Execute:
+2. Leave other options unchanged.
+Step 6: Configure Source Code Management
+1. Select None.
+2. Leave the other settings unchanged.
+Step 7: Configure Build Triggers
+Leave all options unchecked.
+Step 8: Configure Build Environment
+Leave all options unchanged.
+Step 9: Add Build Step
+1. Scroll down to the Build Steps section.
+2. Click Add build step.
+3. Select Execute shell.
+4. Enter the following commands:
+echo "Welcome to Jenkins CI Program 5"
 
-```bash
-docker ps
-```
+echo "Step 1: Starting Build"
 
-You should see a container named:
+echo "Step 2: Running Tests"
 
-```text
-jenkins-ci
-```
+echo "Step 3: Build Completed Successfully"
 
-Check its logs:
+echo "CI Build Execution Successful"
 
-```bash
-docker logs jenkins-ci
-```
 
-To follow logs continuously:
+Step 10: Save the Configuration
+1. Leave Post-build Actions unchanged.
+2. Click Save.
+Step 11: Execute Jenkins Build
+1. Click Build Now.
+2. Wait for the build to complete.
+3. Check the Build History.
+4. Click build number #1.
+5. Select Console Output.
+Step 12: Verify the Output
+The following output should appear:
+Welcome to Jenkins CI Program 5
 
-```bash
-docker logs -f jenkins-ci
-```
+Step 1: Starting Build
 
-Press `Ctrl + C` to stop following the logs. This does not stop Jenkins.
+Step 2: Running Tests
 
-### 7\. Access Jenkins in your browser
+Step 3: Build Completed Successfully
 
-Open Chrome.
-
-Enter:
-
-Jenkins URL
-
-### [http://localhost:8080](http://localhost:8080?utm_source=chatgpt.com)
-
-Open Jenkins
-
-You should see the Jenkins unlock screen.
-
-![Steps to Install Jenkins on Different Operating Systems (Windows, Ubuntu, Mac)](https://images.openai.com/static-rsc-4/dlaRS9qgUsoa3b7FqWUy-vpPHLkfnoMjqlqyEIv1LS7vTLBPxR3LQcb3pki7hZfsGbOAYHQNK-O8RKeQloDaOn3q8BpbJtvfKa5I1YZhqMotvu5txewImjsd6m9vqzjCilyfpnwPQ-CIy1u5CrVLy56M2VZ5NLMqWi1g4GW7LxzuDpsWhkGDKORUcxCmuF4L?purpose=fullsize)
-
-### Get the initial administrator password
-
-Return to your terminal.
-
-Execute:
-
-```bash
-docker exec jenkins-ci cat /var/jenkins_home/secrets/initialAdminPassword
-```
-
-It will display a password.
-
-* Copy the password.
-
-* Paste it into the Jenkins browser page.
-
-* Click Continue.
-
-Next:
-
-* Select Install suggested plugins.
-
-* Wait until installation completes.
-
-* Create your administrator username and password.
-
-* Click Save and Continue.
-
-* Click Start using Jenkins.
-
-![Configurando o Jenkins - Projeto de Devops e CI/CD - Realizando o deploy de aplicações web](https://images.openai.com/static-rsc-4/_w0NCHhWkCPXKB8GMr7bPKieRpjKcfM27GL1wOSn6WOV0oQw2H9-tsCGzLBe8IPHpXUEAntLzed3DwuS5ycvX8JnYETBbmlLRv7i5PE3SvpMc3Bq9mJPa950Se-KMRiffkHsoyTEfacdvIYN3tGwQUScCOtY1yxuUlt9EDnVwD1Y9I-whCiigUnfJjQI9SyA?purpose=fullsize)
-
-Congratulations! Jenkins is now running inside your Docker container.
-
-### 8\. Test Continuous Integration using Jenkins
-
-Your lab manual mentions configuring Jenkins pipelines and validating triggered builds.
-
-Simply running Jenkins does not automatically configure CI. Let's test it using a Pipeline job.
-
-### Step 1: Create a new job
-
-* Open Jenkins dashboard.
-
-* Click New Item.
-
-* Enter project name:
-
-```text
-My-CI-Pipeline
-```
-
-* Select Pipeline.
-
-* Click OK.
-
-### Step 2: Add pipeline code
-
-Scroll down to the Pipeline section.
-
-Select:
-
-`Definition → Pipeline script`
-
-Paste this code:
-
-```groovy
-
-pipeline {
-    agent any
-
-    stages {
-
-        stage('Build') {
-            steps {
-                echo 'Building the application...'
-            }
-        }
-
-        stage('Test') {
-            steps {
-                echo 'Testing the application...'
-            }
-        }
-
-        stage('Deploy') {
-            steps {
-                echo 'Deploying the application...'
-            }
-        }
-    }
-}
-```
-
-Click Save.
-
-### Step 3: Execute the pipeline
-
-* Open `My-CI-Pipeline`.
-
-* Click Build Now.
-
-* Wait for execution.
-
-* Click the build number.
-
-* Select Console Output.
-
-![Jenkins Pipeline: Streamlining Your CI/CD Workflow](https://images.openai.com/static-rsc-4/Peue_pCIDQs7L7gAGRMX0yOTTCdVUCW9giifPR2dDRzcXcb9rGfzwPhsjvdS6R5Qo8GKt-L4i_yF4HolexgEk_LGcVldtvqNv8H5O0zwkCCstwWwGcSBY_74PRJI8X6fslN2-nX9WBhsjIVV_sh3iFzTPe78X1061jfd3KGLqg3FHtDiHbotxv-4qzY3m7Tk?purpose=fullsize)
-
-Expected output:
-
-```text
-Building the application...
-
-Testing the application...
-
-Deploying the application...
+CI Build Execution Successful
 
 Finished: SUCCESS
-```
 
-CI pipeline test successful
 
-This demonstrates the Build, Test and Deploy stages. For actual automatic integration, you can later connect a GitHub repository and configure a webhook.
+Expected Result: SUCCESS
+Step 13: Verify Docker Container
+Open the terminal and execute:
+sudo docker ps
 
-### 9\. List and delete Docker images (Step 7 in your manual)
 
-First, list all Docker images:
+The Jenkins container should appear with the name:
+jenkins-ci
 
-```bash
-docker images
-```
 
-You should find:
+Step 14: Stop Jenkins
+Execute:
+sudo docker compose down
 
-```text
-program5-jenkins    latest
-```
 
-Delete the image:
+To start Jenkins again:
+sudo docker compose up -d
 
-```bash
-docker image rm program5-jenkins:latest
-```
+Step 15: List and Delete Docker Image
+List all Docker images:
+sudo docker images
 
-Important: If the container is still using this image, Docker will not allow you to remove it. First stop and remove the container:
 
-```bash
-docker compose down
-```
+Remove the Jenkins Docker image:
+sudo docker image rm program5-jenkins:latest
 
-Then:
 
-```bash
-docker image rm program5-jenkins:latest
-```
+Note: Stop and remove the Jenkins container before removing its image.
+sudo docker compose down
 
-This completes the cleanup.
 
-Note: `docker compose down` preserves the named `jenkins_home` volume by default, so your Jenkins data remains available.
-
-### 10\. All commands at one place (Practical record)
-
-Here is the complete command sequence for your lab practical.
-
-```bash
-
-# Step 1: Check Docker
-docker --version
-docker compose version
-docker info
-
-# Step 2: Create project
-mkdir program-5
-cd program-5
-
-# Step 3: Open VS Code
-code .
-
-# Step 4: Create Dockerfile
-# Add the Dockerfile code provided above
-
-# Step 5: Create docker-compose.yml
-# Add the Compose code provided above
-
-# Step 6: Build and run Jenkins
-docker compose up -d --build
-
-# Step 7: Check running container
-docker ps
-
-# Step 8: Check logs
-docker logs jenkins-ci
-
-# Step 9: Get Jenkins password
-docker exec jenkins-ci cat /var/jenkins_home/secrets/initialAdminPassword
-
-# Step 10: Access Jenkins
-# http://localhost:8080
-
-# Step 11: List Docker images
-docker images
-
-# Step 12: Stop and remove container
-docker compose down
-
-# Step 13: Remove Docker image
-docker image rm program5-jenkins:latest
-```
-
-### 11\. Viva questions and answers
-
-| Question                    | Answer                                                  |
-| --------------------------- | ------------------------------------------------------- |
-| What is Jenkins?            | An open-source automation server.                       |
-| What is Docker?             | A platform for containerizing applications.             |
-| What is CI?                 | Continuous Integration.                                 |
-| What is a Dockerfile?       | A file containing instructions to build a Docker image. |
-| What is Docker Compose?     | A tool for managing multi-container applications.       |
-| What is a Docker image?     | A template used to create containers.                   |
-| What is a Docker container? | A running instance of an image.                         |
-| What is port 8080?          | Jenkins web interface port.                             |
-| What is docker.sock?        | Unix socket used to communicate with Docker Engine.     |
-| What is a Jenkins pipeline? | A sequence of automated software delivery stages.       |
-
-### 12\. Understand the final result
-
-What you have successfully demonstrated
-
-* Create a custom Jenkins Docker image.
-
-* Run Jenkins inside a Docker container.
-
-* Access Jenkins through a web browser.
-
-* Create a Jenkins Pipeline.
-
-* Execute Build, Test and Deploy stages.
-
-* List and delete Docker images.
-
-One important practical point: Your lab manual's Dockerfile installs `docker.io`, but that alone does not guarantee Jenkins can execute Docker commands. The socket permissions may need configuration, particularly on Linux. If you want to test Docker commands from Jenkins itself, we should configure the socket's group permissions as well.
-
-### Let's perform it practically!
-
-Before we start, tell me where you are executing this program:
-
-1\. Which operating system are you using?
-
-Windows 10/11
-
-Ubuntu Linux
-
-GitHub Codespaces
-
-Other
-
-2\. Where will you execute the commands?
-
-VS Code Terminal
-
-System Terminal / PowerShell
-
-Docker Desktop
-
-Start practical execution
-
-I'll guide you command by command, including fixing errors if anything goes wrong. 💻
+To remove the image afterward:
+sudo docker image rm program5-jenkins:latest
